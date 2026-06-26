@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muntlig Øving - AI Practice</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+</head>
+<body>
+
+    <!-- VIEW 1: Dashboard / Level Selection (Reference: Screenshot 2026-06-26 113326.png) -->
+    <div id="view-selection" class="view active">
+        <header>
+            <h1>Which Norwegian oral exam will you take?</h1>
+        </header>
+        <main class="grid-container">
+            <!-- A1-A2 Card -->
+            <div class="card card-blue">
+                <div class="card-header">
+                    <span class="icon">📖</span>
+                    <h2>A1-A2 Level</h2>
+                </div>
+                <p class="description">AI practice for those applying for permanent residency</p>
+                <ul>
+                    <li>Answer real exam questions and describe pictures.</li>
+                    <li>Practice natural conversation with your AI tutor.</li>
+                    <li>Get instant feedback and assessment from AI.</li>
+                </ul>
+                <button class="btn btn-blue" onclick="selectLevel('A1-A2')">Try A1-A2 Practice &rarr;</button>
+            </div>
+
+            <!-- A2-B1 Card (Target) -->
+            <div class="card card-darkblue highlighted">
+                <div class="card-header">
+                    <span class="icon">📖</span>
+                    <h2>A2-B1 Level</h2>
+                </div>
+                <p class="description">AI practice for those applying for Norwegian citizenship</p>
+                <ul>
+                    <li>Discuss opinions and answer exam questions.</li>
+                    <li>Train with timed sessions from past exams.</li>
+                    <li>Get instant feedback and assessment from AI.</li>
+                </ul>
+                <button class="btn btn-darkblue" onclick="selectLevel('A2-B1')">Try A2-B1 Practice &rarr;</button>
+            </div>
+
+            <!-- B1-B2 Card -->
+            <div class="card card-purple">
+                <div class="card-header">
+                    <span class="icon">📖</span>
+                    <h2>B1-B2 Level</h2>
+                </div>
+                <p class="description">AI practice for study or job requirements in Norway</p>
+                <ul>
+                    <li>Practice advanced speaking with your AI tutor.</li>
+                    <li>Discuss complex topics and express ideas.</li>
+                    <li>Get instant feedback and assessment from AI.</li>
+                </ul>
+                <button class="btn btn-purple" onclick="selectLevel('B1-B2')">Try B1-B2 Practice &rarr;</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- VIEW 2: Task Task list (Reference: Screenshot 2026-06-26 113459.png) -->
+    <div id="view-tasks" class="view">
+        <header class="sub-header">
+            <button class="back-btn" onclick="switchView('view-selection')">&larr; Back to levels</button>
+            <h2 id="selected-level-title">A2-B1 Tasks</h2>
+        </header>
+        <main class="task-container" id="tasks-list">
+            <!-- Tasks will dynamically inject here -->
+        </main>
+    </div>
+
+    <!-- VIEW 3: Interactive Practice Mode (Reference: Screenshot 2026-06-26 113528.png) -->
+    <div id="view-practice" class="view">
+        <header class="sub-header">
+            <button class="back-btn" onclick="switchView('view-tasks')">&larr; Back to tasks</button>
+        </header>
+        <main class="practice-container">
+            <div class="practice-card">
+                <div class="practice-meta" id="practice-task-type">Oppgave A – Individuell: Fortelle</div>
+                <h2 id="practice-question-text">Kan du fortelle litt om deg selv?</h2>
+                
+                <div class="ai-controls">
+                    <button id="btn-listen" class="btn-action btn-speak" onclick="speakQuestion()">🔊 Listen to AI</button>
+                    <button id="btn-record" class="btn-action btn-record" onclick="toggleRecording()">🎤 Start AI Practice</button>
+                </div>
+
+                <div class="tips-box">
+                    <h3>Tips</h3>
+                    <p id="practice-tips-text">Laster tips...</p>
+                    <p><strong>Timer:</strong> Snakk i minst 1–2 minutter.</p>
+                </div>
+
+                <div id="speech-output" class="speech-preview" style="display: none;">
+                    <strong>Your Response:</strong>
+                    <p id="recognized-text">Listening for your speech...</p>
+                </div>
+            </div>
+            <button class="btn btn-blue next-btn" onclick="nextQuestion()">Next Question</button>
+        </main>
+    </div>
+
+    <!-- Script Layer -->
+    <script>
+        // Data Store mirroring real exam prompts
+        const examData = {
+            "A1-A2": [
+                { type: "Oppgave A – Individuell: Fortelle", question: "Kan du fortelle litt om deg selv?", tips: "Fortell om navn, alder, land, hvor du bor, og hva du liker å gjøre. Bruk korte og klare setninger: Jeg heter... Jeg bor i... Jeg liker å..." },
+                { type: "Oppgave B – Individuell: Beskrive Bilde", question: "Hva ser du på dette bildet av en familie som spiser middag?", tips: "Beskriv hvem som er der, hva de gjør, og hva slags mat de spiser. Bruk enkle preposisjoner (på bordet, ved siden av)." },
+                { type: "Oppgave C – Samtale: Utveksle Informasjon", question: "Hvem bor du sammen med?", tips: "Fortell om familien din eller bofellesskapet ditt. Spør gjerne samtalepartneren tilbake." }
+            ],
+            "A2-B1": [
+                { type: "Oppgave 1 – Individuell: Svare på spørsmål", question: "Hvorfor er det viktig å lære norsk, tror du?", tips: "Begrunn meningen din ved å bruke bindeord som 'fordi', 'derfor', og 'hvis'. Snakk om jobb og sosialt liv." },
+                { type: "Oppgave 2 – Individuell: Uttrykke egne meninger", question: "Bør kollektivtransport være gratis for alle?", tips: "Gi uttrykk for din mening: 'Jeg mener at...', 'På den ene siden...', 'I tillegg...'. Vei fordeler mot ulemper." },
+                { type: "Oppgave 3 – Samtale: Diskutere et tema", question: "Hva tenker du om å bruke mye penger på ferie versus å spare?", tips: "Sammenlign de to alternativene. Forklar hva du foretrekker og argumenter strukturert." }
+            ],
+            "B1-B2": [
+                { type: "Oppgave 1 – Individuell presentasjon", question: "Hvordan påvirker kunstig intelligens fremtidens arbeidsmarked?", tips: "Introduser temaet, diskuter etiske utfordringer og økonomiske fordeler, og trekk en logisk konklusjon." }
+            ]
+        };
+
+        let currentLevel = "A2-B1";
+        let currentQuestionIndex = 0;
+        let recognition;
+        let isRecording = false;
+
+        // View Switching helper
+        function switchView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        // Initialize Task List Screen
+        function selectLevel(level) {
+            currentLevel = level;
+            document.getElementById('selected-level-title').innerText = `${level} Practice Tasks`;
+            
+            const container = document.getElementById('tasks-list');
+            container.innerHTML = '';
+
+            examData[level].forEach((item, index) => {
+                const block = document.createElement('div');
+                block.className = 'task-block';
+                block.innerHTML = `
+                    <div class="task-block-header">
+                        <h3>${item.type}</h3>
+                    </div>
+                    <div class="task-item" onclick="startPractice(${index})">
+                        <span>${index + 1}. ${item.question}</span>
+                        <span class="arrow">&rsaquo;</span>
+                    </div>
+                `;
+                container.appendChild(block);
+            });
+            switchView('view-tasks');
+        }
+
+        // Initialize Practice Screen
+        function startPractice(index) {
+            currentQuestionIndex = index;
+            const data = examData[currentLevel][currentQuestionIndex];
+            
+            document.getElementById('practice-task-type').innerText = data.type;
+            document.getElementById('practice-question-text').innerText = data.question;
+            document.getElementById('practice-tips-text').innerText = data.tips;
+            
+            // Clear prior states
+            document.getElementById('speech-output').style.display = 'none';
+            document.getElementById('recognized-text').innerText = 'Listening for your speech...';
+            
+            switchView('view-practice');
+        }
+
+        function nextQuestion() {
+            let nextIdx = currentQuestionIndex + 1;
+            if (nextIdx < examData[currentLevel].length) {
+                startPractice(nextIdx);
+            } else {
+                alert("Flott jobba! Du har fullført alle spørsmålene på dette nivået.");
+                switchView('view-tasks');
+            }
+        }
+
+        // Text-to-Speech (AI Voice synthesis)
+        function speakQuestion() {
+            const txt = document.getElementById('practice-question-text').innerText;
+            const utterance = new SpeechSynthesisUtterance(txt);
+            utterance.lang = 'no-NO'; // Sets Voice engine to Norwegian
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Speech-to-Text Recognition Engine
+        function toggleRecording() {
+            const recordBtn = document.getElementById('btn-record');
+            
+            if (isRecording) {
+                recognition.stop();
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Speech recognition is not fully supported in this browser engine. Please try Chrome or Safari.");
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'no-NO'; // Dictate in Norwegian
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                recordBtn.innerText = "🛑 Stop & Process";
+                recordBtn.style.backgroundColor = "#ef4444";
+                document.getElementById('speech-output').style.display = 'block';
+                document.getElementById('recognized-text').innerText = "Snakk nå... (Listening)";
+            };
+
+            recognition.onresult = (event) => {
+                const resultText = event.results[0][0].transcript;
+                document.getElementById('recognized-text').innerText = `"${resultText}"`;
+            };
+
+            recognition.onerror = (e) => {
+                console.error(e);
+                document.getElementById('recognized-text').innerText = "Error picking up audio. Try again.";
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                recordBtn.innerText = "🎤 Start AI Practice";
+                recordBtn.style.backgroundColor = "#a855f7";
+            };
+
+            recognition.start();
+        }
+
+        // Register Service Worker for PWA compliance
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
+            });
+        }
+    </script>
+</body>
+</html>

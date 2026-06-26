@@ -1,0 +1,16 @@
+{
+  "name": "Muntlig Norsk Øving App",
+  "short_name": "MuntligØving",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme-color": "#03254c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3892/3892218.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
